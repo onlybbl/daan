@@ -1,0 +1,109 @@
+import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+
+# 设置中文显示
+plt.rcParams["font.family"] = ["SimHei"]
+plt.rcParams["axes.unicode_minus"] = False
+
+# ==========（1）数据读取与基本检查 ==========
+df_score = pd.read_excel("score.xlsx", sheet_name="Sheet1")
+print("=====1.1 数据前5行=====")
+print(df_score.head())
+print("\n=====数据维度(行,列)=====")
+print(df_score.shape)
+print("\n=====字段名称=====")
+print(df_score.columns.tolist())
+print("\n=====各字段数据类型=====")
+print(df_score.dtypes)
+print("\n=====缺失值统计=====")
+print(df_score.isnull().sum())
+# 检查重复学号
+dup_stu = df_score["学号"].duplicated().sum()
+print(f"\n重复学号数量：{dup_stu}")
+
+# ==========（2）成绩数据整理 ==========
+course_list = ["计算机网络基础", "Windows Server操作系统", "Linux操作系统", "路由交换技术", "网络安全管理"]
+# 转为数值
+for col in course_list:
+    df_score[col] = pd.to_numeric(df_score[col], errors="coerce")
+
+# 课程缺失值用课程平均分填充
+for col in course_list:
+    avg_course = df_score[col].mean()
+    df_score[col] = df_score[col].fillna(avg_course)
+
+# 新增平均成绩
+df_score["平均成绩"] = df_score[course_list].mean(axis=1)
+# 按平均成绩降序排序
+df_sorted = df_score.sort_values(by="平均成绩", ascending=False).reset_index(drop=True)
+print("\n=====平均成绩前10名学生=====")
+print(df_sorted.head(10)[["学号", "姓名", "班级", "平均成绩"]])
+
+# ==========（3）课程成绩统计分析 ==========
+stat_result = []
+for c in course_list:
+    avg_val = df_score[c].mean()
+    max_val = df_score[c].max()
+    min_val = df_score[c].min()
+    std_val = df_score[c].std()
+    pass_rate = (df_score[c] >= 60).sum() / len(df_score[c])
+    stat_result.append({
+        "课程": c,
+        "平均分": avg_val,
+        "最高分": max_val,
+        "最低分": min_val,
+        "标准差": std_val,
+        "及格率": pass_rate
+    })
+df_stat = pd.DataFrame(stat_result)
+print("\n=====五门课程统计结果=====")
+print(df_stat)
+
+# ==========（4）班级与课程对比分析 ==========
+# 按班级统计各课程平均分
+df_class_avg = df_score.groupby("班级")[course_list].mean()
+print("\n=====各班级课程平均成绩=====")
+print(df_class_avg)
+
+# 每门课平均分最高班级
+print("\n=====每门课程平均分最高班级=====")
+for c in course_list:
+    top_class = df_class_avg[c].idxmax()
+    top_score = df_class_avg[c].max()
+    print(f"{c} 最高平均分班级：{top_class}，分数：{top_score:.2f}")
+
+# 班级整体平均成绩排名
+df_class_total = df_class_avg.mean(axis=1).reset_index()
+df_class_total.columns = ["班级", "班级平均成绩"]
+df_class_rank = df_class_total.sort_values("班级平均成绩", ascending=False).reset_index(drop=True)
+print("\n=====班级整体平均成绩排名=====")
+print(df_class_rank)
+
+# ==========（5）成绩可视化 ==========
+# ①五门课程平均成绩柱状图
+plt.figure(figsize=(10, 6))
+plt.bar(df_stat["课程"], df_stat["平均分"], color="#4472C4")
+plt.title("五门课程平均成绩", fontsize=14)
+plt.ylabel("平均分")
+plt.xticks(rotation=30, ha="right")
+plt.tight_layout()
+plt.savefig("task1_课程平均分柱状图.png", dpi=150)
+plt.show()
+
+# ②各班级五门课程平均成绩分组柱状图
+classes = df_class_avg.index.tolist()
+x = np.arange(len(classes))
+width = 0.15
+fig, ax = plt.subplots(figsize=(14,7))
+for i, course in enumerate(course_list):
+    ax.bar(x + width*i, df_class_avg[course], width, label=course)
+
+ax.set_xticks(x + width*2)
+ax.set_xticklabels(classes)
+ax.set_title("各班级五门课程平均成绩对比", fontsize=14)
+ax.set_ylabel("平均分数")
+ax.legend()
+plt.tight_layout()
+plt.savefig("task1_班级课程分组柱状图.png", dpi=150)
+plt.show()

@@ -1,0 +1,106 @@
+import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+
+plt.rcParams["font.family"] = ["SimHei"]
+plt.rcParams["axes.unicode_minus"] = False
+
+# ==========（1）数据读取与整理 ==========
+df_gdp = pd.read_excel("gdp.xlsx", sheet_name="Sheet1")
+print("=====3.1 GDP数据检查 =====")
+print(df_gdp.head())
+print(f"数据行数：{len(df_gdp)}")
+print("\n字段类型：")
+print(df_gdp.dtypes)
+print("\n缺失值统计：")
+print(df_gdp.isnull().sum())
+
+# 月份转为字符串可排序
+df_gdp["月份"] = df_gdp["月份"].astype(str)
+
+# ==========（2）省份GDP汇总与排名 ==========
+province_sum = df_gdp.groupby("省份")["GDP（亿元，模拟数据）"].agg([np.sum, np.mean])
+province_sum.columns = ["1‑6月GDP合计", "月均值"]
+province_sum = province_sum.sort_values("1‑6月GDP合计", ascending=False)
+
+print("\n=====GDP总量前10省份 =====")
+print(province_sum.head(10))
+print("\n=====GDP总量后5省份 =====")
+print(province_sum.tail(5))
+
+# ==========（3）月度变化分析 ==========
+month_total = df_gdp.groupby("月份")["GDP（亿元，模拟数据）"].sum()
+month_total = month_total.sort_index()
+df_month = month_total.reset_index()
+df_month.columns = ["月份","全国月度合计GDP"]
+
+# 计算环比变化率
+df_month["环比变化率%"] = df_month["全国月度合计GDP"].pct_change() * 100
+print("\n=====全国各月GDP合计及环比 =====")
+print(df_month)
+
+max_month_gdp = df_month.loc[df_month["全国月度合计GDP"].idxmax()]
+min_month_gdp = df_month.loc[df_month["全国月度合计GDP"].idxmin()]
+print(f"\n全国月度GDP合计最高月份：{max_month_gdp['月份']}，数值：{max_month_gdp['全国月度合计GDP']:.2f}")
+print(f"全国月度GDP合计最低月份：{min_month_gdp['月份']}，数值：{min_month_gdp['全国月度合计GDP']:.2f}")
+
+# ==========（4）区域/省份对比分析 前5省份 ==========
+top5_prov = province_sum.head(5).index.tolist()
+df_top5 = df_gdp[df_gdp["省份"].isin(top5_prov)]
+pivot_top5 = df_top5.pivot(index="月份", columns="省份", values="GDP（亿元，模拟数据）")
+print("\n=====GDP前5省份各月数据 =====")
+print(pivot_top5)
+
+print("\n=====前5省份6个月最大、最小、极差 =====")
+for p in top5_prov:
+    data_p = df_top5[df_top5["省份"]==p]["GDP（亿元，模拟数据）"]
+    p_max = data_p.max()
+    p_min = data_p.min()
+    p_range = p_max - p_min
+    print(f"{p}：最大={p_max:.2f},最小={p_min:.2f},极差={p_range:.2f}")
+
+# ==========（5）GDP数据可视化与结论 ==========
+# ①各省1‑6月GDP合计前10柱状图
+top10_all = province_sum.head(10).reset_index()
+plt.figure(figsize=(12,6))
+plt.bar(top10_all["省份"], top10_all["1‑6月GDP合计"], color="#A61C3C")
+plt.title("各省1‑6月GDP合计排名（前10）", fontsize=14)
+plt.ylabel("GDP合计（亿元）")
+plt.xticks(rotation=45, ha="right")
+plt.tight_layout()
+plt.savefig("task3_gdp前10柱状图.png", dpi=150)
+plt.show()
+
+# ②全国各月份GDP合计折线图
+plt.figure(figsize=(10,6))
+plt.plot(df_month["月份"], df_month["全国月度合计GDP"], marker="o", linewidth=2)
+plt.title("全国各月份GDP合计", fontsize=14)
+plt.xlabel("月份")
+plt.ylabel("GDP合计（亿元）")
+plt.grid(alpha=0.3)
+plt.tight_layout()
+plt.savefig("task3_全国月度GDP折线图.png", dpi=150)
+plt.show()
+
+# ③前5省份月度GDP对比折线图
+plt.figure(figsize=(12,7))
+for p in pivot_top5.columns:
+    plt.plot(pivot_top5.index, pivot_top5[p], marker=".", label=p)
+plt.title("GDP前5省份月度GDP对比", fontsize=14)
+plt.xlabel("月份")
+plt.ylabel("GDP（亿元）")
+plt.legend()
+plt.grid(alpha=0.3)
+plt.tight_layout()
+plt.savefig("task3_top5省份月度对比折线图.png", dpi=150)
+plt.show()
+
+# 输出分析结论
+print("\n============数据分析结论 ============")
+conclusion = """
+结论1：从1‑6月GDP合计总量看，沿海经济大省GDP总量显著高于西部、西北省份，头部省份优势明显。
+结论2：全国月度GDP存在波动，部分月份环比出现升降，受经济活动节奏影响，存在月度差异性。
+结论3：GDP排名前5的省份每个月都维持较高产出，但各省份月度波动幅度不一样，部分省份月度极差较大，月度之间产出不均衡。
+结论4：模拟数据中可以观察，高GDP省份每个月都保持高位，不会出现大幅跌落，经济体量基础稳固。
+"""
+print(conclusion)

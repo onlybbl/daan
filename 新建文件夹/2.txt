@@ -1,0 +1,75 @@
+import pandas as pd
+import matplotlib.pyplot as plt
+
+plt.rcParams["font.family"] = ["SimHei"]
+plt.rcParams["axes.unicode_minus"] = False
+
+# ==========（1）数据读取与预处理 ==========
+df_lib = pd.read_excel("library.xlsx", sheet_name="Sheet1")
+print("=====2.1 数据基本信息 =====")
+print(df_lib.head())
+print(df_lib.info())
+
+# 日期字段转为datetime
+date_cols = ["借阅日期", "应还日期", "实际归还日期"]
+for col in date_cols:
+    df_lib[col] = pd.to_datetime(df_lib[col], errors="coerce")
+
+print("\n=====缺失值统计 =====")
+print(df_lib.isnull().sum())
+
+# ==========（2）借阅总体情况统计 ==========
+total_borrow = len(df_lib)
+borrower_count = df_lib["读者编号"].nunique()
+book_type_count = df_lib["图书编号"].nunique()
+
+status_cnt = df_lib["借阅状态"].value_counts()
+status_ratio = df_lib["借阅状态"].value_counts(normalize=True)
+df_status = pd.DataFrame({"数量":status_cnt, "占比":status_ratio})
+
+print(f"\n总借阅量：{total_borrow}")
+print(f"借阅人数：{borrower_count}")
+print(f"涉及图书种类数：{book_type_count}")
+print("\n=====借阅状态统计 =====")
+print(df_status)
+
+# ==========（3）图书类别分析 ==========
+cat_borrow = df_lib["图书类别"].value_counts()
+cat_ratio = cat_borrow / total_borrow
+df_cat = pd.DataFrame({"借阅次数":cat_borrow, "占比":cat_ratio})
+df_cat = df_cat.sort_values("借阅次数", ascending=False)
+print("\n=====各图书类别借阅次数=====")
+print(df_cat)
+top3_cat = df_cat.head(3)
+print("\n=====借阅量最高前三图书类别 =====")
+print(top3_cat)
+
+# ==========（4）读者借阅行为分析 ==========
+reader_borrow = df_lib["读者编号"].value_counts()
+top10_reader = reader_borrow.head(10)
+print("\n=====借阅次数最多前10读者（读者编号:借阅次数） =====")
+print(top10_reader)
+
+# 按班级/部门统计借阅量
+dept_borrow = df_lib["所属班级/部门"].value_counts()
+print("\n=====各班级/部门借阅量 =====")
+print(dept_borrow)
+
+# ==========（5）借阅数据可视化 ==========
+# ①各图书类别借阅量柱状图
+plt.figure(figsize=(10,6))
+plt.bar(df_cat.index, df_cat["借阅次数"], color="#ED7D31")
+plt.title("各图书类别借阅量", fontsize=14)
+plt.ylabel("借阅次数")
+plt.xticks(rotation=30, ha="right")
+plt.tight_layout()
+plt.savefig("task2_图书类别借阅柱状图.png", dpi=150)
+plt.show()
+
+# ②借阅状态占比饼图
+plt.figure(figsize=(7,7))
+plt.pie(df_status["数量"], labels=df_status.index, autopct="%.1f%%")
+plt.title("借阅状态占比")
+plt.tight_layout()
+plt.savefig("task2_借阅状态饼图.png", dpi=150)
+plt.show()
