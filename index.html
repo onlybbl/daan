@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="浏览并复制三个数据分析文本文档。">
+  <title>分析文档 | daan</title>
+  <style>
+    :root { color-scheme: light; --ink: #172033; --muted: #64748b; --line: #e2e8f0; --surface: #fff; --page: #f5f7fb; --accent: #2864dc; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--page); color: var(--ink); font: 16px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
+    header { padding: 48px 20px 28px; text-align: center; }
+    header p { margin: 0 0 8px; color: var(--accent); font-size: .9rem; font-weight: 700; letter-spacing: .08em; }
+    h1 { margin: 0; font-size: clamp(2rem, 5vw, 3rem); line-height: 1.2; }
+    .intro { max-width: 650px; margin: 14px auto 0; color: var(--muted); }
+    main { width: min(1050px, calc(100% - 32px)); margin: 0 auto 56px; display: grid; gap: 20px; }
+    article { overflow: hidden; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); box-shadow: 0 5px 18px #1720330a; }
+    .card-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 18px 20px; }
+    h2 { margin: 0; font-size: 1.1rem; }
+    .filename { margin: 3px 0 0; color: var(--muted); font: .85rem ui-monospace, SFMono-Regular, Consolas, monospace; }
+    button { flex: 0 0 auto; border: 0; border-radius: 8px; padding: 9px 15px; background: var(--accent); color: white; font: inherit; font-weight: 650; cursor: pointer; }
+    button:disabled { cursor: wait; opacity: .55; }
+    button:focus-visible { outline: 3px solid #93c5fd; outline-offset: 2px; }
+    pre { max-height: 560px; overflow: auto; margin: 0; padding: 18px 20px; border-top: 1px solid var(--line); background: #101827; color: #e2e8f0; font: 13px/1.65 ui-monospace, SFMono-Regular, Consolas, monospace; tab-size: 4; white-space: pre; }
+    .status { min-height: 1.5em; margin: 0; padding: 0 20px 12px; color: var(--muted); font-size: .85rem; }
+    footer { padding: 0 16px 30px; text-align: center; color: var(--muted); font-size: .85rem; }
+    @media (max-width: 520px) { header { padding-top: 34px; } .card-head { align-items: flex-start; padding: 16px; } pre { padding: 14px 16px; font-size: 12px; } }
+  </style>
+</head>
+<body>
+  <header>
+    <p>DAAN · 文本文档</p>
+    <h1>分析文档</h1>
+    <div class="intro">选择需要的文档，浏览内容后点击“复制全文”。也可以直接选中代码片段复制。</div>
+  </header>
+  <main>
+    <article>
+      <div class="card-head"><div><h2>成绩数据分析</h2><p class="filename">新建文件夹/1.txt</p></div><button type="button" data-copy="doc1" disabled>加载中…</button></div>
+      <pre><code id="doc1">正在加载文档…</code></pre><p class="status" aria-live="polite"></p>
+    </article>
+    <article>
+      <div class="card-head"><div><h2>图书借阅数据分析</h2><p class="filename">新建文件夹/2.txt</p></div><button type="button" data-copy="doc2" disabled>加载中…</button></div>
+      <pre><code id="doc2">正在加载文档…</code></pre><p class="status" aria-live="polite"></p>
+    </article>
+    <article>
+      <div class="card-head"><div><h2>GDP 数据分析</h2><p class="filename">新建文件夹/3.txt</p></div><button type="button" data-copy="doc3" disabled>加载中…</button></div>
+      <pre><code id="doc3">正在加载文档…</code></pre><p class="status" aria-live="polite"></p>
+    </article>
+  </main>
+  <footer>文档内容来自仓库中的 .txt 文件</footer>
+  <script>
+    const docs = [
+      { id: "doc1", path: "新建文件夹/1.txt" },
+      { id: "doc2", path: "新建文件夹/2.txt" },
+      { id: "doc3", path: "新建文件夹/3.txt" }
+    ];
+
+    for (const doc of docs) {
+      const code = document.getElementById(doc.id);
+      const button = document.querySelector(`[data-copy="${doc.id}"]`);
+      const status = button.closest("article").querySelector(".status");
+      fetch(encodeURI(doc.path))
+        .then(response => {
+          if (!response.ok) throw new Error(`HTTP ${response.status}`);
+          return response.text();
+        })
+        .then(text => {
+          code.textContent = text;
+          button.disabled = false;
+          button.textContent = "复制全文";
+        })
+        .catch(error => {
+          code.textContent = "文档加载失败，请刷新页面后重试。";
+          status.textContent = `加载失败：${error.message}`;
+        });
+
+      button.addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(code.textContent);
+          status.textContent = "已复制全文。";
+          button.textContent = "已复制";
+          window.setTimeout(() => { button.textContent = "复制全文"; }, 1800);
+        } catch (error) {
+          status.textContent = `复制失败，请手动选中文本复制。${error.message ? `（${error.message}）` : ""}`;
+        }
+      });
+    }
+  </script>
+</body>
+</html>
